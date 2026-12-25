@@ -40,9 +40,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         btnToggle = findViewById(R.id.btnToggle)
         tvStatus = findViewById(R.id.tvStatus)
-
         registerReceiver(statusReceiver, IntentFilter("VOICE_STATUS"))
-
         btnToggle.setOnClickListener {
             if (isServiceRunning) {
                 stopService(Intent(this, VoiceService::class.java))
@@ -59,31 +57,22 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        
-        val permissionsNeeded = permissions.filter { 
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED 
+        val needed = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }.toTypedArray()
-
-        if (permissionsNeeded.isEmpty()) {
-            startVoiceService()
-        } else {
-            ActivityCompat.requestPermissions(this, permissionsNeeded, 100)
-        }
+        if (needed.isEmpty()) startVoiceService()
+        else ActivityCompat.requestPermissions(this, needed, 100)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 100 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-            startVoiceService()
-        } else {
-            Toast.makeText(this, "Izin mikrofon wajib diberikan!", Toast.LENGTH_SHORT).show()
-        }
+        if (requestCode == 100 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) startVoiceService()
+        else Toast.makeText(this, "Izin mikrofon wajib!", Toast.LENGTH_SHORT).show()
     }
 
     private fun startVoiceService() {
         val intent = Intent(this, VoiceService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-        else startService(intent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
         isServiceRunning = true
     }
 

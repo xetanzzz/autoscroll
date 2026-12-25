@@ -32,12 +32,11 @@ class VoiceService : Service(), RecognitionListener {
         super.onCreate()
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, createNotification("Siap mendengarkan..."))
-        
         try {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this)
             recognizer?.setRecognitionListener(this)
         } catch (e: Exception) {
-            Log.e(TAG, "Gagal membuat SpeechRecognizer", e)
+            Log.e(TAG, "Gagal SpeechRecognizer", e)
             Toast.makeText(this, "HP tidak mendukung SpeechRecognizer", Toast.LENGTH_LONG).show()
             stopSelf()
         }
@@ -53,7 +52,6 @@ class VoiceService : Service(), RecognitionListener {
         isListening = true
         broadcastStatus("MENDENGARKAN...")
         updateNotification("Mendengarkan perintah...")
-
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale("id", "ID"))
