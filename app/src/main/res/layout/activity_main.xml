@@ -17,8 +17,7 @@
         android:id="@+id/btnToggle"
         android:layout_width="match_parent"
         android:layout_height="72dp"
-        android:layout_marginTop="24dp"
-        android:text="TAP TO START" />
+        android:layout_marginTop="24dp" />
 
     <Button
         android:id="@+id/btnMic"
@@ -33,14 +32,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:max="12" />
+        android:max="100" />
 
     <TextView
         android:id="@+id/tvMic"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
         android:gravity="center"
-        android:text="Tekan TES MIC lalu bicara"
-        android:textSize="24sp" />
+        android:textSize="20sp" />
+
+    <TextView
+        android:id="@+id/tvLimit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp" />
+
+    <SeekBar
+        android:id="@+id/seekLimit"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:max="90" />
 </LinearLayout>
