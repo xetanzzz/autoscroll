@@ -71,7 +71,7 @@ class VoiceService : Service(), RecognitionListener {
         val text = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
             ?.firstOrNull()?.lowercase() ?: return
         if (text.isBlank()) return
-        updateNotification("Terdengar: $text")
+        updateNotification("Terdengar: $text"); ScrollAccessibilityService.instance?.let { bigText(it, "Terdengar: $text") }
 
         if (listOf("next", "nek", "lanjut").any { it in text }) {
             handled = true
