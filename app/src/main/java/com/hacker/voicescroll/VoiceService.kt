@@ -6,103 +6,107 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
-import android.os.SystemClock
-import android.util.Log
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
-import org.json.JSONObject
-import org.vosk.Model
-import org.vosk.Recognizer
-import org.vosk.android.RecognitionListener
-import org.vosk.android.SpeechService
-import org.vosk.android.StorageService
 
 class VoiceService : Service(), RecognitionListener {
-    private val TAG = "VoiceService"
     private val CHANNEL_ID = "voice_scroll_channel"
     private val NOTIFICATION_ID = 1
 
-    private var model: Model? = null
-    private var recognizer: Recognizer? = null
-    private var speechService: SpeechService? = null
-    private var isLoading = false
-    private var isDestroyed = false
-    private var lastCommandTime = 0L
+    private var recognizer: SpeechRecognizer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var handled = false
+    private var started = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, createNotification("Memuat model suara..."))
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (speechService != null) broadcastStatus("MENDENGARKAN...")
-        else if (!isLoading) loadModel()
-        return START_NOT_STICKY
-    }
-
-    private fun loadModel() {
-        isLoading = true
-        StorageService.unpack(this, "model-en-us", "model",
-            { loaded ->
-                isLoading = false
-                if (isDestroyed) loaded.close()
-                else {
-                    model = loaded
-                    startListening(loaded)
-                }
-            },
-            { e ->
-                isLoading = false
-                fail(e)
-            })
-    }
-
-    private fun startListening(m: Model) {
-        try {
-            // Hanya kata-kata ini yang dikenali
-            val rec = Recognizer(m, 16000.0f, "[\"next\", \"stop\", \"[unk]\"]")
-            recognizer = rec
-            speechService = SpeechService(rec, 16000.0f).also { it.startListening(this) }
-            broadcastStatus("MENDENGARKAN...")
-            updateNotification("Ucapkan \"next\" atau \"stop\"")
-        } catch (e: Exception) {
-            fail(e)
+        startForeground(NOTIFICATION_ID, createNotification("Siap mendengarkan..."))
+        if (SpeechRecognizer.isRecognitionAvailable(this)) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            recognizer?.setRecognitionListener(this)
+        } else {
+            broadcastStatus("Pengenal suara Google tidak tersedia")
+            stopSelf()
         }
     }
 
-    private fun handle(json: String?, key: String) {
-        val text = try { JSONObject(json ?: return).optString(key) } catch (e: Exception) { return }
-        val words = text.split(" ")
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastCommandTime < 1500) return
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!started && recognizer != null) {
+            started = true
+            listen()
+        }
+        return START_NOT_STICKY
+    }
 
-        if ("next" in words) {
-            lastCommandTime = now
-            Log.d(TAG, "COMMAND: NEXT")
-            android.widget.Toast.makeText(this, if (ScrollAccessibilityService.instance == null) "NEXT terdengar, aksesibilitas MATI" else "NEXT terdengar, menggeser", android.widget.Toast.LENGTH_SHORT).show(); ScrollAccessibilityService.instance?.performSwipeUp()
-            speechService?.reset()
-        } else if (text == "stop") {
-            lastCommandTime = now
-            Log.d(TAG, "COMMAND: STOP")
+    private fun listen() {
+        handled = false
+        broadcastStatus("MENDENGARKAN...")
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        }
+        recognizer?.startListening(intent)
+    }
+
+    private fun restart() {
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            recognizer?.cancel()
+            listen()
+        }, 700)
+    }
+
+    private fun handle(bundle: Bundle?) {
+        if (handled) return
+        val text = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            ?.firstOrNull()?.lowercase() ?: return
+        if (text.isBlank()) return
+        updateNotification("Terdengar: $text")
+
+        if (listOf("next", "nek", "lanjut").any { it in text }) {
+            handled = true
+            ScrollAccessibilityService.instance?.performSwipeUp()
+            restart()
+        } else if (listOf("stop", "setop", "berhenti").any { it in text }) {
+            handled = true
             broadcastStatus("MATI")
             stopSelf()
         }
     }
 
-    override fun onPartialResult(hypothesis: String?) = handle(hypothesis, "partial")
-    override fun onResult(hypothesis: String?) = handle(hypothesis, "text")
-    override fun onFinalResult(hypothesis: String?) {}
-    override fun onTimeout() {}
-    override fun onError(exception: Exception?) = fail(exception)
+    override fun onPartialResults(partialResults: Bundle?) = handle(partialResults)
 
-    private fun fail(e: Exception?) {
-        Log.e(TAG, "Vosk error", e)
-        broadcastStatus("ERROR: ${e?.message}")
-        stopSelf()
+    override fun onResults(results: Bundle?) {
+        handle(results)
+        restart()
     }
+
+    override fun onError(error: Int) {
+        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+            broadcastStatus("Izin mikrofon ditolak")
+            stopSelf()
+        } else {
+            updateNotification("Kode error suara: $error")
+            restart()
+        }
+    }
+
+    override fun onReadyForSpeech(params: Bundle?) {}
+    override fun onBeginningOfSpeech() {}
+    override fun onRmsChanged(rmsdB: Float) {}
+    override fun onBufferReceived(buffer: ByteArray?) {}
+    override fun onEndOfSpeech() {}
+    override fun onEvent(eventType: Int, params: Bundle?) {}
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -135,12 +139,9 @@ class VoiceService : Service(), RecognitionListener {
     }
 
     override fun onDestroy() {
-        isDestroyed = true
-        speechService?.stop()
-        speechService?.shutdown()
-        speechService = null
-        recognizer?.close()
-        model?.close()
+        handler.removeCallbacksAndMessages(null)
+        recognizer?.destroy()
+        recognizer = null
         super.onDestroy()
     }
 }

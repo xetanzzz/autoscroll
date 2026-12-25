@@ -9,8 +9,8 @@ android {
         applicationId "com.hacker.voicescroll"
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName "1.4"
+        versionCode 7
+        versionName "1.6"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -25,6 +25,4 @@ dependencies {
 }
 
 dependencies {
-    implementation 'net.java.dev.jna:jna:5.17.0@aar'
-    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
 }
