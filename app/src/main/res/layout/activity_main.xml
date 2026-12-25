@@ -19,4 +19,28 @@
         android:layout_height="72dp"
         android:layout_marginTop="24dp"
         android:text="TAP TO START" />
+
+    <Button
+        android:id="@+id/btnMic"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_marginTop="16dp"
+        android:text="🎤 TES MIC" />
+
+    <ProgressBar
+        android:id="@+id/barMic"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:max="12" />
+
+    <TextView
+        android:id="@+id/tvMic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:text="Tekan TES MIC lalu bicara"
+        android:textSize="24sp" />
 </LinearLayout>
