@@ -27,7 +27,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Ucapkan 'bot' untuk bangun\nUcapkan 'next' untuk lanjut\nUcapkan 'stop' untuk mati"
+        android:text="Ucapkan 'next' atau 'lanjut' untuk ganti video\nUcapkan 'stop' untuk mati"
         android:textColor="#AAAAAA"
         android:textSize="14sp"
         android:gravity="center"
@@ -42,5 +42,4 @@
         android:textStyle="bold"
         android:layout_marginTop="48dp"
         android:backgroundTint="#4CAF50"/>
-
 </LinearLayout>
