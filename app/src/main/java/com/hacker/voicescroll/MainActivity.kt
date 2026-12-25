@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private var isServiceRunning = false
     private var tester: Mic? = null
     private var limit = 30
+    private var trainer: Trainer? = null
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -68,6 +69,8 @@ class MainActivity : AppCompatActivity() {
             if (isServiceRunning) stopVoiceService() else checkPermissionsAndStart()
         }
         findViewById<Button>(R.id.btnMic).setOnClickListener { testMic() }
+        trainer = Trainer(this) { stopTest(); if (isServiceRunning) stopVoiceService() }
+            .also { it.attach(findViewById(R.id.btnMic)) }
     }
 
     private fun hasMic() = ContextCompat.checkSelfPermission(
@@ -125,7 +128,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun startVoiceService() {
         stopTest()
-        ContextCompat.startForegroundService(this, Intent(this, VoiceService::class.java))
+        trainer?.stop(); ContextCompat.startForegroundService(this, Intent(this, VoiceService::class.java))
         updateButton(true)
     }
 
@@ -137,7 +140,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         stopTest()
-        super.onStop()
+        trainer?.stop(); super.onStop()
     }
 
     override fun onDestroy() {

@@ -29,7 +29,8 @@ class VoiceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (mic == null) {
-            val m = Mic { level -> onSound(level) }
+            val limit = getSharedPreferences("mic", MODE_PRIVATE).getInt("limit", 30)
+            val m = Mic(limit, { s -> if (Words.match(this, s).first) onSound(100) }) { }
             if (m.start()) {
                 mic = m
                 lastTrigger = SystemClock.elapsedRealtime() // abaikan 2 detik pertama
