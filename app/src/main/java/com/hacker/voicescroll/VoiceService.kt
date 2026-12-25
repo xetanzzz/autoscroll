@@ -82,7 +82,7 @@ class VoiceService : Service(), RecognitionListener {
         if ("next" in words) {
             lastCommandTime = now
             Log.d(TAG, "COMMAND: NEXT")
-            ScrollAccessibilityService.instance?.performSwipeUp()
+            android.widget.Toast.makeText(this, if (ScrollAccessibilityService.instance == null) "NEXT terdengar, aksesibilitas MATI" else "NEXT terdengar, menggeser", android.widget.Toast.LENGTH_SHORT).show(); ScrollAccessibilityService.instance?.performSwipeUp()
             speechService?.reset()
         } else if (text == "stop") {
             lastCommandTime = now
