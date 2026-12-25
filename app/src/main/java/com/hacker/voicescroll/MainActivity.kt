@@ -40,7 +40,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         btnToggle = findViewById(R.id.btnToggle)
         tvStatus = findViewById(R.id.tvStatus)
-        registerReceiver(statusReceiver, IntentFilter("VOICE_STATUS"))
+
+        // PERBAIKAN: ContextCompat menangani semua versi Android (12/13/14)
+        ContextCompat.registerReceiver(
+            this, statusReceiver, IntentFilter("VOICE_STATUS"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+
         btnToggle.setOnClickListener {
             if (isServiceRunning) {
                 stopService(Intent(this, VoiceService::class.java))
